@@ -114,7 +114,8 @@ and the server tier: H100 PCIe 80 GB, H100 NVL 94 GB, H200 141 GB,
 B200 180 GB, B300 288 GB. Enterprise: HGX H200 8×141 GB, HGX B200 8×180 GB,
 HGX B300 8×288 GB.
 
-Models: GLM-5.3-Flash, DeepSeek-V4-Flash-0731, Qwen3.8-Flash-Next, Qwen3.8-27B.
+Models: GLM-5.3-Flash, DeepSeek-V4-Flash-0731, Qwen3.8-Flash-Next, Qwen3.8-27B, Amazon Ergo,
+Tencent Hy4.
 
 ### Adding a model preset
 
