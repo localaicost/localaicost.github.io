@@ -109,8 +109,8 @@ are fixed preset data.
 
 ## Presets
 
-Cards: RTX PRO 6000, RTX 3090 (used), 4090, 5090, Mac Studio M3 Ultra 512 GB,
-Mac Studio M5 Ultra 512 GB, and the server tier: H100 PCIe 80 GB, H100 NVL 94 GB, H200 141 GB,
+Cards: RTX PRO 6000, 4090, 5090, Mac Studio M3 Ultra 512 GB, Mac Studio M5 Ultra 512 GB,
+and the server tier: H100 PCIe 80 GB, H100 NVL 94 GB, H200 141 GB,
 B200 180 GB, B300 288 GB. Enterprise: HGX H200 8×141 GB, HGX B200 8×180 GB,
 HGX B300 8×288 GB.
 

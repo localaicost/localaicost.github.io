@@ -57,7 +57,8 @@ Made on purpose — don't reverse them silently.
   double-counts); presets default 256K, dropdown caps at `maxContextK` (defaults to `contextK`).
 - Deliberate preset absences: GPT-OSS-120B (user: tail of the 2026 leaderboard); 2025 Kimi
   small models (K3 / K2.7-Code are 1T-class, no 2026 local-tier Kimi); DGX Spark — slowest box
-  in the list, below the decode floor on every preset but one MoE model.
+  in the list, below the decode floor on every preset but one MoE model; RTX 3090 — below the
+  decode floor on every preset.
 - Resale = 25%/yr declining balance over the PASS horizon — businesses rarely resell, so no
   short-hold variant.
 - Break-even nets electricity out of hosted savings.
