@@ -48,15 +48,17 @@ Made on purpose — don't reverse them silently.
 
 - Table shape: cards are rows, model + usage the variables, price the only per-card input.
   No bandwidth/$ or memory/$ columns — the verdict, t/s, TTFT and break-even columns answer them.
-- Decode floor is 10 t/s, not 5 — at 5 a card passed the gate but couldn't pace an agent's
-  turns; the same floor sets the agent count.
+- Decode floor is 30 t/s, not 10 — about Kimi K3.1 Pro's hosted speed, the slow end of
+  practical; the same floor sets the agent count.
 - Prefill is a disqualifier, not a cost — slow decode, TTFT or weekly fresh tokens ⇒ `TOO_SLOW`,
   never a $ penalty.
 - Failed-gate rows still show t/s, break-even and $/M — the badge carries the verdict.
 - Working context = a session's prompt fill, system prompt included (no separate input — it
   double-counts); presets default 256K, dropdown caps at `maxContextK` (defaults to `contextK`).
 - Deliberate preset absences: GPT-OSS-120B (user: tail of the 2026 leaderboard); 2025 Kimi
-  small models (K3 / K2.7-Code are 1T-class, no 2026 local-tier Kimi).
+  small models (K3 / K2.7-Code are 1T-class, no 2026 local-tier Kimi); DGX Spark — slowest box
+  in the list, below the decode floor on every preset but one MoE model; RTX 3090 — below the
+  decode floor on every preset.
 - Resale = 25%/yr declining balance over the PASS horizon — businesses rarely resell, so no
   short-hold variant.
 - Break-even nets electricity out of hosted savings.

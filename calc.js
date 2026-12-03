@@ -11,7 +11,7 @@
   'use strict';
 
   var GATES = {
-    decodeTpsMin: 10,     // TOO_SLOW below
+    decodeTpsMin: 30,     // TOO_SLOW below
     ttftWarnMin: 5,       // warn above
     ttftFailMin: 30,      // TOO_SLOW above
     freshPerWeekMin: 12e6, // TOO_SLOW below (1 agent's fresh input tokens; one Pro plan user's week)

@@ -22,7 +22,7 @@ Gates run in series; failing one sets the verdict (break-even and $/M are still 
 1. Fit —
    `total_params × bytes/weight + KV/1K × working context + 2 GB × GPUs ≤ VRAM`, i.e. VRAM
    holds at least one session.
-2. Usability — decode ≥ 10 t/s for one agent; first token (working context)
+2. Usability — decode ≥ 30 t/s for one agent; first token (working context)
    ≤ 30 min prefill, warn above 5 min. Rationale: slow decode is un-interactive;
    nobody waits 30 min for an agent to start working.
 3. Capacity — 1-agent fresh tokens/week ≥ 12M. Rationale: 12M fresh tokens/week is one Pro
@@ -39,7 +39,7 @@ shown for one agent and for the most agents it serves:
 - Turns / day at S agents = `usage hours × 3600 ÷ ((response + tool output) ÷ prefill t/s +
   response ÷ (S × decode t/s per agent))`. Prefill is compute-bound and does not batch.
 - Fresh tokens / week = `turns / day × (response + tool output) × 7`.
-- Agents = the most S ≤ sessions fit whose decode t/s per agent stays ≥ 10; sessions fit =
+- Agents = the most S ≤ sessions fit whose decode t/s per agent stays ≥ 30; sessions fit =
   `floor((VRAM − weights − 2 GB × GPUs) ÷ KV per session)`.
 - Break-even is shown for both; the verdict uses the agents'.
 
@@ -109,8 +109,8 @@ are fixed preset data.
 
 ## Presets
 
-Cards: RTX PRO 6000, RTX 3090 (used), 4090, 5090, DGX Spark, Mac Studio M3 Ultra 512 GB,
-Mac Studio M5 Ultra 512 GB, and the server tier: H100 PCIe 80 GB, H100 NVL 94 GB, H200 141 GB,
+Cards: RTX PRO 6000, 4090, 5090, Mac Studio M3 Ultra 512 GB, Mac Studio M5 Ultra 512 GB,
+and the server tier: H100 PCIe 80 GB, H100 NVL 94 GB, H200 141 GB,
 B200 180 GB, B300 288 GB. Enterprise: HGX H200 8×141 GB, HGX B200 8×180 GB,
 HGX B300 8×288 GB.
 

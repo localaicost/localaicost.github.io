@@ -11,17 +11,6 @@
     "note": "Modeled as the 600 W Workstation edition. The Max-Q edition has the same 96 GB at 300 W and ~13% lower TFLOPS. Native FP4."
   },
   {
-    "id": "3090",
-    "name": "RTX 3090 24 GB (used)",
-    "vramGB": 24,
-    "bandwidthGBs": 936,
-    "tflops": 142,
-    "tdpW": 350,
-    "idleW": 25,
-    "priceUSD": 946,
-    "note": "Ampere has no FP8 or FP4 kernels: FP8 quants run weight-only and slower. Only card here with an NVLink bridge. Back-side VRAM runs hot."
-  },
-  {
     "id": "4090",
     "name": "RTX 4090 24 GB",
     "vramGB": 24,
@@ -42,17 +31,6 @@
     "idleW": 30,
     "priceUSD": 2400,
     "note": "Native FP4. 575 W goes through one 12V-2x6 connector, which has melting reports. NVIDIA recommends a 1000 W PSU."
-  },
-  {
-    "id": "spark",
-    "name": "NVIDIA DGX Spark 128 GB",
-    "vramGB": 128,
-    "bandwidthGBs": 273,
-    "tflops": 119,
-    "tdpW": 140,
-    "idleW": 12,
-    "priceUSD": 6000,
-    "note": "The GB10 CPU is ARM (aarch64): some wheels and containers are x86-only. The 128 GB is shared with the OS. A 200 GbE port links two Sparks."
   },
   {
     "id": "m3u",
