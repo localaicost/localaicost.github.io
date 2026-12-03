@@ -154,27 +154,60 @@ assert.equal(r.verdict, 'NO_FIT');
 r = C.evaluate(r5090, { ...m27, maxContextK: 256, kvScale: 0.5 }, { ...usage, contextK: 256 });
 assert.equal(r.verdict, 'PASS');
 
-// --- multi-GPU node: overhead is 2 GB per GPU → 16.2 + 2.096 + 2 × 2 = 22.296 GB
-assert.ok(Math.abs(C.fitGB(27, 0.6, 0.0655, 32, 1, 2).totalGB - 22.296) < 0.001);
-// 2 × 3090 node: decode 1872 ÷ 16.2 × 50% × 90% = 52.0 t/s; prefill 284 TFLOPS × 35% ÷ 54 × 90%
-// = 1656.7 t/s → 32K TTFT 0.3219 min; sessions (48 − 16.2 − 4) ÷ 2.096 = 13.3 → 13 (14 at 2 GB)
+// --- multi-GPU node: overhead is 2 GB per GPU → 16.2 + 2.096 + 2 × 2 = 22.296 GB (4 KV heads ≥ 2 GPUs: 1×)
+assert.ok(Math.abs(C.fitGB(27, 0.6, 0.0655, 32, 1, 2, 4).totalGB - 22.296) < 0.001);
+// KV replication on 8 GPUs = 8 ÷ min(KV heads, 8): 1 head 8×, 2 heads 4×, 8 or more 1×; 1 GPU 1×
+for (const [heads, x] of [[1, 8], [2, 4], [8, 1], [16, 1]])
+  assert.ok(Math.abs(C.fitGB(27, 0.6, 0.0655, 32, 1, 8, heads).kvGB - 2.096 * x) < 1e-9, `${heads} KV heads`);
+assert.ok(Math.abs(C.fitGB(27, 0.6, 0.0655, 32, 1, 1, 1).kvGB - 2.096) < 1e-9);
+// 2 × 3090 node, 27B with 64 layers, 4 KV heads: decode step = (16.2 + S × 1.048) ÷ (1872 × 82%)
+// + 64 × 40 µs → S = 1: 72.48 t/s; prefill 284 TFLOPS × 35% ÷ 54 × 90% = 1656.7 t/s → 32K TTFT
+// 0.3219 min; sessions (48 − 16.2 − 4) ÷ 2.096 = 13.3 → 13, all ≥ 30 t/s: S = 13 → 45.48 t/s
 const node2 = { ...r3090, gpus: 2, vramGB: 48, bandwidthGBs: 1872, tflops: 284 };
-r = C.evaluate(node2, m27, usage);
-assert.ok(Math.abs(r.tps - C.decodeTps(1872, 27, 0.6, 50) * 0.9) < 1e-9, `node tps ${r.tps}`);
+const m27n = { ...m27, layers: 64, kvHeads: 4 };
+r = C.evaluate(node2, m27n, usage);
+assert.ok(Math.abs(r.tps - 72.4838) < 1e-4, `node tps ${r.tps}`);
 assert.ok(Math.abs(r.ttftMin - 0.32193) < 1e-5, `node ttft ${r.ttftMin}`);
 assert.equal(r.sessions, 13, `node sessions ${r.sessions}`);
-// the measured override still replaces decode on a node
-assert.equal(C.evaluate(node2, m27, usage, 20).tps, 20);
+assert.equal(r.agents, 13, `node agents ${r.agents}`);
+assert.ok(Math.abs(r.tpsMulti - 45.4777) < 1e-4, `node tpsMulti ${r.tpsMulti}`);
+// 1 KV head replicates 2× on 2 GPUs: 4.192 GB per session → (48 − 16.2 − 4) ÷ 4.192 = 6.6 → 6
+assert.equal(C.evaluate(node2, { ...m27n, kvHeads: 1 }, usage).sessions, 6);
+// the floor caps node agents: at 1000 GB/s the step solves to S ≤ ((1/30 − 2.56 ms) × 820 − 16.2)
+// ÷ 1.048 = 8.6 → 8 agents at 30.73 t/s
+r = C.evaluate({ ...node2, bandwidthGBs: 1000 }, m27n, usage);
+assert.equal(r.agents, 8, `node agents ${r.agents}`);
+assert.ok(Math.abs(r.tpsMulti - 30.7309) < 1e-4, `node tpsMulti ${r.tpsMulti}`);
+// a measured override on a node shows at S = 1 and keeps the ratio: 40 × 17.248 ÷ (16.2 + S × 1.048)
+// ≥ 30 → S ≤ 6.5 → 6 agents at 30.68 t/s
+r = C.evaluate(node2, m27n, usage, 40);
+assert.equal(r.tps, 40);
+assert.equal(r.agents, 6, `override agents ${r.agents}`);
+assert.ok(Math.abs(r.tpsMulti - 30.6795) < 1e-4, `override tpsMulti ${r.tpsMulti}`);
 // a card with no gpus field evaluates as 1 GPU
 assert.deepEqual(C.evaluate({ ...r3090, gpus: 1 }, m27, usage), C.evaluate(r3090, m27, usage));
 
 // presets: cards.json × models.json parse and evaluate to finite numbers
 const cards = require('../cards.json'), models = require('../models.json');
+// HGX H200 TP8 FP8 batch-1 benches (TensorRT-LLM): Llama 3.1 70B 184 t/s, 405B 56 t/s, within 15%
+// 70B: 70 ÷ (39120 × 82%) + 80 × 40 µs = 5.38 ms → 185.4 t/s; 405B: 12.63 + 5.04 ms → 56.6 t/s
+const hgxH200 = cards.find(c => c.id === 'hgx-h200');
+for (const [p, layers, kv, measured] of [[70, 80, 0.328, 184], [405, 126, 0.516, 56]]) {
+  r = C.evaluate(hgxH200, { totalParamsB: p, activeParamsB: p, bytesPerWeight: 1, kvPerKGB: kv, layers,
+    kvHeads: 8 }, { ...usage, contextK: 2 });
+  assert.ok(Math.abs(r.tps / measured - 1) < 0.15, `${p}B on HGX H200: ${r.tps} t/s vs ${measured}`);
+}
+// HGX B200 (1440 GB, 8 GPUs), 27B at 32K: 1 KV head holds 8 × 2.096 GB a session → (1440 − 16.2 − 16)
+// ÷ 16.768 = 83 sessions; 8 KV heads hold 2.096 GB → 671
+const hgxB200 = cards.find(c => c.id === 'hgx-b200');
+assert.equal(C.evaluate(hgxB200, { ...m27n, kvHeads: 1 }, usage).sessions, 83);
+assert.equal(C.evaluate(hgxB200, { ...m27n, kvHeads: 8 }, usage).sessions, 671);
 for (const m of models) {
   assert.ok(Number.isFinite(m.contextK) && m.contextK > 0 && (!m.maxContextK || m.maxContextK >= m.contextK),
     `${m.id}: contextK = ${m.contextK}, maxContextK = ${m.maxContextK}`);
   assert.ok(m.hostedUsdPerM > 0 && m.hostedInUsdPerM > 0 && m.hostedCacheDiscPct >= 0,
     `${m.id}: hosted out/in rates and cache discount`);
+  assert.ok(Number.isInteger(m.layers) && Number.isInteger(m.kvHeads) && m.kvHeads > 0, `${m.id}: layers, kvHeads`);
 }
 const uiUsage = { hoursPerDay: 30 / 7, usdPerKwh: 0.12, cacheMissPct: 1,
   outTokensPerTurn: 400, toolTokensPerTurn: 4150 };
@@ -197,7 +230,7 @@ for (const c of cards) assert.ok(c.gpus === undefined || (Number.isInteger(c.gpu
 // every card must fit at least one model at the lightest settings (128K = UI min, fp8 KV)
 for (const c of cards) {
   const fitsAny = models.some(m =>
-    C.fitGB(m.totalParamsB, m.bytesPerWeight, m.kvPerKGB, 128, 0.5, c.gpus).totalGB <= c.vramGB);
+    C.fitGB(m.totalParamsB, m.bytesPerWeight, m.kvPerKGB, 128, 0.5, c.gpus, m.kvHeads).totalGB <= c.vramGB);
   assert.ok(fitsAny, `${c.id}: fits no model at 128K fp8 KV — a useless row`);
 }
 
