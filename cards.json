@@ -44,17 +44,6 @@
     "note": "Native FP4. 575 W goes through one 12V-2x6 connector, which has melting reports. NVIDIA recommends a 1000 W PSU."
   },
   {
-    "id": "spark",
-    "name": "NVIDIA DGX Spark 128 GB",
-    "vramGB": 128,
-    "bandwidthGBs": 273,
-    "tflops": 119,
-    "tdpW": 140,
-    "idleW": 12,
-    "priceUSD": 6000,
-    "note": "The GB10 CPU is ARM (aarch64): some wheels and containers are x86-only. The 128 GB is shared with the OS. A 200 GbE port links two Sparks."
-  },
-  {
     "id": "m3u",
     "name": "Mac Studio M3 Ultra 512 GB",
     "vramGB": 512,

@@ -59,7 +59,7 @@ const m14   = { totalParamsB: 14, activeParamsB: 14, bytesPerWeight: 0.6, kvPerK
 const pro   = { vramGB: 96, bandwidthGBs: 1792, tflops: 504, tdpW: 600, idleW: 30, priceUSD: 16000 };
 const r5090 = { vramGB: 32, bandwidthGBs: 1792, tflops: 419, tdpW: 575, idleW: 30, priceUSD: 2400 };
 const r3090 = { vramGB: 24, bandwidthGBs: 936, tflops: 142, tdpW: 350, idleW: 25, priceUSD: 946 };
-const spark = { vramGB: 128, bandwidthGBs: 273, tflops: 119, tdpW: 140, idleW: 12, priceUSD: 6000 };
+const box128 = { vramGB: 128, bandwidthGBs: 273, tflops: 119, tdpW: 140, idleW: 12, priceUSD: 6000 };
 
 // NO_FIT before decode: 70B Q4 needs 54.5 GB > 24; 50 GB/s would also fail decode (0.6 t/s)
 let r = C.evaluate({ ...r3090, bandwidthGBs: 50 }, m70, usage);
@@ -125,9 +125,9 @@ assert.ok(Math.abs(r.breakevenYears - 26.882) < 0.001, `breakeven ${r.breakevenY
 // no usage hours → one reason, not "never breaks even" on top
 r = C.evaluate(r5090, m27, { ...usage, hoursPerDay: 0 });
 assert.deepEqual(r.reasons, ['No usage hours — nothing to amortize against.']);
-// TOO_SLOW, decode before TTFT: 70B Q4 fits the Spark's 128 GB, 273 GB/s → 3.25 t/s < 30;
+// TOO_SLOW, decode before TTFT: 70B Q4 fits a 128 GB box at 273 GB/s → 3.25 t/s < 30;
 // 2 TFLOPS would also fail TTFT (~213 min)
-r = C.evaluate({ ...spark, tflops: 2 }, m70, usage);
+r = C.evaluate({ ...box128, tflops: 2 }, m70, usage);
 assert.equal(r.verdict, 'TOO_SLOW');
 assert.ok(r.reasons[0].includes('t/s'), r.reasons[0]);
 // below the floor at one agent → one agent shown
