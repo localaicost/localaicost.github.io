@@ -48,8 +48,8 @@ Made on purpose — don't reverse them silently.
 
 - Table shape: cards are rows, model + usage the variables, price the only per-card input.
   No bandwidth/$ or memory/$ columns — the verdict, t/s, TTFT and break-even columns answer them.
-- Decode floor is 10 t/s, not 5 — at 5 a card passed the gate but couldn't pace an agent's
-  turns; the same floor sets the agent count.
+- Decode floor is 30 t/s, not 10 — about Kimi K3.1 Pro's hosted speed, the slow end of
+  practical; the same floor sets the agent count.
 - Prefill is a disqualifier, not a cost — slow decode, TTFT or weekly fresh tokens ⇒ `TOO_SLOW`,
   never a $ penalty.
 - Failed-gate rows still show t/s, break-even and $/M — the badge carries the verdict.

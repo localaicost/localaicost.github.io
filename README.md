@@ -22,7 +22,7 @@ Gates run in series; failing one sets the verdict (break-even and $/M are still 
 1. Fit —
    `total_params × bytes/weight + KV/1K × working context + 2 GB × GPUs ≤ VRAM`, i.e. VRAM
    holds at least one session.
-2. Usability — decode ≥ 10 t/s for one agent; first token (working context)
+2. Usability — decode ≥ 30 t/s for one agent; first token (working context)
    ≤ 30 min prefill, warn above 5 min. Rationale: slow decode is un-interactive;
    nobody waits 30 min for an agent to start working.
 3. Capacity — 1-agent fresh tokens/week ≥ 12M. Rationale: 12M fresh tokens/week is one Pro
@@ -39,7 +39,7 @@ shown for one agent and for the most agents it serves:
 - Turns / day at S agents = `usage hours × 3600 ÷ ((response + tool output) ÷ prefill t/s +
   response ÷ (S × decode t/s per agent))`. Prefill is compute-bound and does not batch.
 - Fresh tokens / week = `turns / day × (response + tool output) × 7`.
-- Agents = the most S ≤ sessions fit whose decode t/s per agent stays ≥ 10; sessions fit =
+- Agents = the most S ≤ sessions fit whose decode t/s per agent stays ≥ 30; sessions fit =
   `floor((VRAM − weights − 2 GB × GPUs) ÷ KV per session)`.
 - Break-even is shown for both; the verdict uses the agents'.
 

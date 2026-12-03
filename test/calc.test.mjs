@@ -65,67 +65,67 @@ const spark = { vramGB: 128, bandwidthGBs: 273, tflops: 119, tdpW: 140, idleW: 1
 let r = C.evaluate({ ...r3090, bandwidthGBs: 50 }, m70, usage);
 assert.equal(r.verdict, 'NO_FIT');
 assert.equal(r.agents, 0, `agents ${r.agents}`);
-// 27B on the 3090 at 32K, 4 h/day — one agent's 12.38M fresh tokens/week clears the 12M floor:
-// one agent: 2512 tok ÷ 920.4 t/s prefill + 512 ÷ 28.89 t/s decode = 20.45 s/turn → 704 turns/day
-// = 4,929 turns × 2512 tok = 12.38M fresh/week → 131.6 M tok/y × $7.363/M = $968.8/y hosted
-// − $83.22/y electricity (TDP all 4 h) against net $547 → break-even 0.62 y
-// VRAM holds 2 sessions, both ≥ 10 t/s: 28.89 × (16.2 + 1.048) ÷ (16.2 + 2 × 1.048) = 27.23 t/s;
-// 2512 ÷ 920.4 + 512 ÷ (2 × 27.23) = 12.13 s/turn → 8,310 turns = 20.88M fresh/week → break-even 0.35 y
-r = C.evaluate(r3090, m27, usage);
+// 27B on the 5090 at 32K, 4 h/day — one agent's 24.87M fresh tokens/week clears the 12M floor:
+// one agent: 2512 tok ÷ 2715.7 t/s prefill + 512 ÷ 55.31 t/s decode = 10.18 s/turn → 1,414 turns/day
+// = 9,900 turns × 2512 tok = 24.87M fresh/week → 264.3 M tok/y × $7.363/M = $1946.1/y hosted
+// − $127.02/y electricity (TDP all 4 h) against net $1387.5 → break-even 0.76 y
+// VRAM holds 6 sessions, all ≥ 30 t/s: 55.31 × (16.2 + 1.048) ÷ (16.2 + 6 × 1.048) = 42.42 t/s;
+// 2512 ÷ 2715.7 + 512 ÷ (6 × 42.42) = 2.94 s/turn → 34,326 turns = 86.23M fresh/week → break-even 0.21 y
+r = C.evaluate(r5090, m27, usage);
 assert.equal(r.verdict, 'PASS');
-assert.equal(r.sessions, 2, `sessions ${r.sessions}`);
-assert.equal(r.agents, 2, `agents ${r.agents}`);
-assert.ok(Math.abs(r.tpsMulti - 27.234) < 0.001, `tpsMulti ${r.tpsMulti}`);
-assert.ok(Math.abs(r.totalGB - (16.2 + 2 * 2.096 + 2)) < 0.001, `fit total ${r.totalGB}`);
-assert.ok(Math.abs(r.freshPerWeek - 12.3804e6) < 100, `fresh/week ${r.freshPerWeek}`);
-assert.ok(Math.abs(r.freshPerWeekMulti - 20.8758e6) < 100, `fresh/week multi ${r.freshPerWeekMulti}`);
-assert.ok(Math.abs(r.elecAnnualUSD - 83.22) < 0.01, `electricity ${r.elecAnnualUSD}`);
-assert.ok(Math.abs(r.breakevenYears1 - 0.618) < 0.001, `breakeven 1 ${r.breakevenYears1}`);
-assert.ok(Math.abs(r.breakevenYears - 0.353) < 0.001, `breakeven ${r.breakevenYears}`);
-// hosted spend follows card capacity: the 5090 decodes ~2× the 3090 → more output/year
-assert.ok(C.evaluate(r5090, m27, usage).outTokensPerYear > r.outTokensPerYear);
-// the 10 t/s floor caps agents below VRAM: 14B on the Spark at 32K fits 44 sessions, but
-// 16.25 × (8.4 + 1.312) ÷ (8.4 + S × 1.312) ≥ 10 → S ≤ 5.6 → 5 agents at 10.55 t/s
-r = C.evaluate(spark, m14, usage);
-assert.equal(r.sessions, 44, `sessions ${r.sessions}`);
-assert.equal(r.agents, 5, `agents ${r.agents}`);
-assert.ok(Math.abs(r.tpsMulti - 10.549) < 0.001, `tpsMulti ${r.tpsMulti}`);
-assert.equal(r.agentsReason, 'VRAM fits 44 sessions; 5 run as agents — the 6th would drop each agent below' +
-  ' 10 t/s (every agent\'s decode reads all sessions\' KV).');
-assert.equal(r.reasons.at(-1), r.agentsReason);
+assert.equal(r.sessions, 6, `sessions ${r.sessions}`);
+assert.equal(r.agents, 6, `agents ${r.agents}`);
+assert.ok(Math.abs(r.tpsMulti - 42.421) < 0.001, `tpsMulti ${r.tpsMulti}`);
+assert.ok(Math.abs(r.totalGB - (16.2 + 6 * 2.096 + 2)) < 0.001, `fit total ${r.totalGB}`);
+assert.ok(Math.abs(r.freshPerWeek - 24.8681e6) < 100, `fresh/week ${r.freshPerWeek}`);
+assert.ok(Math.abs(r.freshPerWeekMulti - 86.2266e6) < 100, `fresh/week multi ${r.freshPerWeekMulti}`);
+assert.ok(Math.abs(r.elecAnnualUSD - 127.02) < 0.01, `electricity ${r.elecAnnualUSD}`);
+assert.ok(Math.abs(r.breakevenYears1 - 0.763) < 0.001, `breakeven 1 ${r.breakevenYears1}`);
+assert.ok(Math.abs(r.breakevenYears - 0.210) < 0.001, `breakeven ${r.breakevenYears}`);
 // every session runs as an agent → no cap reason
-assert.equal(C.evaluate(r3090, m27, usage).agentsReason, '');
+assert.equal(r.agentsReason, '');
+// hosted spend follows card capacity: the 5090 decodes ~2× the 3090 → more output/year
+assert.ok(r.outTokensPerYear > C.evaluate(r3090, m27, usage).outTokensPerYear);
+// the 30 t/s floor caps agents below VRAM: 27B on the PRO 6000 at 32K fits 37 sessions, but
+// 55.31 × (16.2 + 1.048) ÷ (16.2 + S × 1.048) ≥ 30 → S ≤ 14.9 → 14 agents at 30.90 t/s
+r = C.evaluate(pro, m27, usage);
+assert.equal(r.sessions, 37, `sessions ${r.sessions}`);
+assert.equal(r.agents, 14, `agents ${r.agents}`);
+assert.ok(Math.abs(r.tpsMulti - 30.901) < 0.001, `tpsMulti ${r.tpsMulti}`);
+assert.equal(r.agentsReason, 'VRAM fits 37 sessions; 14 run as agents — the 15th would drop each agent below' +
+  ' 30 t/s (every agent\'s decode reads all sessions\' KV).');
+assert.equal(r.reasons.at(-1), r.agentsReason);
 // verdict follows multi-agent break-even: PRO 6000 × 27B at 3 h/day, $0.47/$0.15 hosted,
-// 37 agents → 4.23 y RENT; one agent alone takes 36.8 y, and its 18.9M fresh tokens/week clear the floor
+// 14 agents → 5.34 y RENT; one agent alone takes 36.8 y, and its 18.9M fresh tokens/week clear the floor
 r = C.evaluate(pro, m27, { ...usage, hostedUsdPerM: 0.47, hostedInUsdPerM: 0.15, hoursPerDay: 3 });
 assert.equal(r.verdict, 'RENT');
-assert.equal(r.agents, 37, `agents ${r.agents}`);
-assert.ok(Math.abs(r.breakevenYears - 4.232) < 0.001, `breakeven ${r.breakevenYears}`);
+assert.equal(r.agents, 14, `agents ${r.agents}`);
+assert.ok(Math.abs(r.breakevenYears - 5.339) < 0.001, `breakeven ${r.breakevenYears}`);
 assert.ok(Math.abs(r.breakevenYears1 - 36.755) < 0.001, `breakeven 1 ${r.breakevenYears1}`);
-assert.ok(r.reasons[0].includes('at 37 agents'), r.reasons[0]);
-// a 21 GB 3090 holds one 27B session → singular "agent"; 6 h/day = 18.6M fresh tokens/week, 4.6 y RENT
-r = C.evaluate({ ...r3090, vramGB: 21 }, m27, { ...usage, hostedUsdPerM: 0.3, hostedInUsdPerM: 0.1, hoursPerDay: 6 });
+assert.ok(r.reasons[0].includes('at 14 agents'), r.reasons[0]);
+// a 21 GB 5090 holds one 27B session → singular "agent"; 6 h/day = 37.3M fresh tokens/week, 4.8 y RENT
+r = C.evaluate({ ...r5090, vramGB: 21 }, m27, { ...usage, hostedUsdPerM: 0.3, hostedInUsdPerM: 0.1, hoursPerDay: 6 });
 assert.equal(r.agents, 1, `agents ${r.agents}`);
 assert.ok(r.reasons[0].includes('at 1 agent,'), r.reasons[0]);
-// capacity-floor failure keeps the TTFT warning: 48 GB card at 60 TFLOPS, 128K → 5.5 min, 10.5M/week
-r = C.evaluate({ ...r3090, vramGB: 48, tflops: 60 }, m27, { ...usage, contextK: 128 });
+// capacity-floor failure keeps the TTFT warning: 48 GB card at 60 TFLOPS, 128K, 2.5 h/day → 5.5 min, 10.1M/week
+r = C.evaluate({ ...r5090, vramGB: 48, tflops: 60 }, m27, { ...usage, contextK: 128, hoursPerDay: 2.5 });
 assert.equal(r.verdict, 'TOO_SLOW');
 assert.ok(r.reasons[0].includes('under the 12M floor'), r.reasons[0]);
 assert.ok(r.reasons[1].includes('min warn'), r.reasons[1]);
 // just under the floor: 11.99M fresh tokens/week prints ~11.9M, never the 12M floor itself
-r = C.evaluate(r3090, m27, { ...usage, hoursPerDay: 4 * 11.99e6 / 12380426.74 });
+r = C.evaluate(r5090, m27, { ...usage, hoursPerDay: 4 * 11.99e6 / 24868061.14 });
 assert.ok(r.reasons[0].startsWith('Only ~11.9M'), r.reasons[0]);
-// 0.1 h/day: below the floor → TOO_SLOW; one agent never covers electricity (be1 = ∞)
-// and the 2-agent break-even (~41.63 y) is still returned
-r = C.evaluate(r3090, m27, { ...usage, hoursPerDay: 0.1 });
+// 0.05 h/day: below the floor → TOO_SLOW; one agent never covers electricity (be1 = ∞)
+// and the 6-agent break-even (~26.88 y) is still returned
+r = C.evaluate(r5090, m27, { ...usage, hoursPerDay: 0.05 });
 assert.equal(r.verdict, 'TOO_SLOW');
 assert.ok(r.reasons[0].includes('under the 12M floor'), r.reasons[0]);
 assert.equal(r.breakevenYears1, Infinity);
-assert.ok(Math.abs(r.breakevenYears - 41.632) < 0.001, `breakeven ${r.breakevenYears}`);
+assert.ok(Math.abs(r.breakevenYears - 26.882) < 0.001, `breakeven ${r.breakevenYears}`);
 // no usage hours → one reason, not "never breaks even" on top
-r = C.evaluate(r3090, m27, { ...usage, hoursPerDay: 0 });
+r = C.evaluate(r5090, m27, { ...usage, hoursPerDay: 0 });
 assert.deepEqual(r.reasons, ['No usage hours — nothing to amortize against.']);
-// TOO_SLOW, decode before TTFT: 70B Q4 fits the Spark's 128 GB, 273 GB/s → 3.25 t/s < 10;
+// TOO_SLOW, decode before TTFT: 70B Q4 fits the Spark's 128 GB, 273 GB/s → 3.25 t/s < 30;
 // 2 TFLOPS would also fail TTFT (~213 min)
 r = C.evaluate({ ...spark, tflops: 2 }, m70, usage);
 assert.equal(r.verdict, 'TOO_SLOW');
@@ -143,10 +143,11 @@ assert.ok(Math.abs(r.totalGB - (16.2 + r.agents * 16.768 + 2)) < 0.001, `fit tot
 // measured t/s override wins over the estimate
 r = C.evaluate(r3090, m14, usage, 20);
 assert.ok(Math.abs(r.tps - 20) < 1e-9);
-// decode floor is 10 t/s: a measured 9 t/s fails usability
-r = C.evaluate(r3090, m14, usage, 9);
+// decode floor is 30 t/s: a measured 29 t/s fails usability, 30 t/s clears it
+r = C.evaluate(r3090, m14, usage, 29);
 assert.equal(r.verdict, 'TOO_SLOW');
-assert.ok(r.reasons[0].includes('below the 10 t/s'), r.reasons[0]);
+assert.ok(r.reasons[0].includes('below the 30 t/s'), r.reasons[0]);
+assert.equal(C.evaluate(r3090, m14, usage, 30).verdict, 'PASS');
 // fp8 KV flips 5090 × 27B at 256K context: 35.0 GB (NO_FIT) → 26.6 GB (fits → PASS)
 r = C.evaluate(r5090, { ...m27, maxContextK: 256 }, { ...usage, contextK: 256 });
 assert.equal(r.verdict, 'NO_FIT');
