@@ -41,6 +41,9 @@ first: formulas, gate order, accuracy caveats and presets live there.
 - NVLink SXM nodes (HGX 8×) are one row (`gpus` > 1): NVSwitch is one fixed interconnect, so
   decode and prefill take `GATES.tpEffPct` (90%) and the overhead is 2 GB × `gpus`.
 - Model presets are current-gen (2026) — check the HF repo `createdAt` before adding.
+- Detail the code doesn't show goes in the commit or README — never in module header comments.
+- A fact the code and paths don't show lives in one doc (README), updated in the MR that
+  changes it; formula text is the one exception, kept in the four places above.
 
 ## Decisions
 
