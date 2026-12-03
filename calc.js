@@ -17,9 +17,11 @@
     freshPerWeekMin: 12e6, // TOO_SLOW below (1 agent's fresh input tokens; one Pro plan user's week)
     buyHorizonYears: 3,   // break-even beyond this → rent; also the resale point
     overheadGB: 2,        // per GPU: CUDA context + activation margin
-    // % of aggregate decode and prefill t/s a node of more than one GPU reaches
-    // shortcut: 90% from the 2-card NVLink bench, refine per #6
+    // % of aggregate prefill t/s a node of more than one GPU reaches (2-card NVLink bench);
+    // node decode takes the per-layer form below instead (#6)
     tpEffPct: 90,
+    nodeDecodeEffPct: 82, // % of node bandwidth reached by node decode (TensorRT-LLM TP8 best case)
+    nodeLayerUs: 40,      // µs of fixed all-reduce cost per layer per node decode step
     decodeEffPct: 50,     // % of bandwidth-bound decode t/s reached
     prefillEffPct: 35,    // % of TFLOPS-bound prefill t/s reached
     depreciationPerYear: 0.25,
@@ -33,9 +35,11 @@
 
   // weights + KV + overhead (per GPU), for a context of `contextK` thousand tokens
   // kvScale: KV-cache precision, 1 = bf16 (default), 0.5 = fp8; gpus defaults to 1
-  function fitGB(totalParamsB, bytesPerWeight, kvPerKGB, contextK, kvScale, gpus) {
+  // kvHeads: on a node, each GPU holds max(1, kvHeads ÷ gpus) heads, so the KV replicates
+  function fitGB(totalParamsB, bytesPerWeight, kvPerKGB, contextK, kvScale, gpus, kvHeads) {
     var weightsGB = totalParamsB * bytesPerWeight;
-    var kvGB = kvPerKGB * (kvScale || 1) * contextK;
+    var replication = gpus > 1 ? gpus / Math.min(kvHeads, gpus) : 1;
+    var kvGB = kvPerKGB * (kvScale || 1) * contextK * replication;
     var overheadGB = GATES.overheadGB * (gpus || 1);
     return { weightsGB: weightsGB, kvGB: kvGB, overheadGB: overheadGB, totalGB: weightsGB + kvGB + overheadGB };
   }
@@ -86,7 +90,7 @@
   }
 
   // card: {vramGB, bandwidthGBs, tflops, tdpW, idleW, priceUSD, gpus?} — a node gives totals
-  // model:{totalParamsB, activeParamsB, bytesPerWeight, kvPerKGB, kvScale?, maxContextK?}
+  // model:{totalParamsB, activeParamsB, bytesPerWeight, kvPerKGB, layers, kvHeads, kvScale?, maxContextK?}
   // usage:{hoursPerDay, usdPerKwh, contextK, hostedUsdPerM, hostedInUsdPerM,
   //        hostedCacheDiscPct, cacheMissPct, outTokensPerTurn, toolTokensPerTurn}
   // tpsOverride: measured t/s; wins over the estimate
@@ -95,7 +99,8 @@
 
     // working context = a session's prompt fill (system prompt included), capped at the model's max
     var promptK = (model.maxContextK != null) ? Math.min(usage.contextK, model.maxContextK) : usage.contextK;
-    var mem = fitGB(model.totalParamsB, model.bytesPerWeight, model.kvPerKGB, promptK, model.kvScale, card.gpus);
+    var mem = fitGB(model.totalParamsB, model.bytesPerWeight, model.kvPerKGB, promptK, model.kvScale, card.gpus,
+      model.kvHeads);
     var fits = mem.totalGB <= card.vramGB;
     // concurrent sessions the VRAM holds (the overhead is engine-level per GPU, not per session)
     var sessions = fits && mem.kvGB > 0
@@ -103,16 +108,24 @@
       : (fits ? 1 : 0);
 
     var tp = (card.gpus > 1) ? GATES.tpEffPct / 100 : 1;
-    var tps = (tpsOverride != null) ? tpsOverride
-      : decodeTps(card.bandwidthGBs, model.activeParamsB, model.bytesPerWeight, GATES.decodeEffPct) * tp;
     // per-session decode t/s at batch s: each step reads the active weights once plus every
-    // session's KV at the average context (C/2); the batch-1 figure stands for one session's read
+    // session's KV at the average context (C/2). On a node without an override the step time is
+    // that read over node bandwidth × nodeDecodeEffPct plus a fixed cost per layer; otherwise the
+    // batch-1 figure stands for one session's read
     var activeGB = model.activeParamsB * model.bytesPerWeight, kvAvgGB = mem.kvGB / 2;
-    function tpsAt(s) { return tps * (activeGB + kvAvgGB) / (activeGB + s * kvAvgGB); }
+    var node = card.gpus > 1 && tpsOverride == null;
+    var nodeBwGBs = card.bandwidthGBs * GATES.nodeDecodeEffPct / 100;
+    var layerSec = node ? model.layers * GATES.nodeLayerUs / 1e6 : 0;
+    function tpsAt(s) {
+      return node ? 1 / ((activeGB + s * kvAvgGB) / nodeBwGBs + layerSec)
+        : tps * (activeGB + kvAvgGB) / (activeGB + s * kvAvgGB);
+    }
+    var tps = (tpsOverride != null) ? tpsOverride : node ? tpsAt(1)
+      : decodeTps(card.bandwidthGBs, model.activeParamsB, model.bytesPerWeight, GATES.decodeEffPct);
     // most agents whose per-session decode stays at the floor: tpsAt(S) ≥ floor solved for S
-    var agents = kvAvgGB > 0
-      ? Math.min(sessions, Math.floor((tps * (activeGB + kvAvgGB) / GATES.decodeTpsMin - activeGB) / kvAvgGB + 1e-9))
-      : sessions;
+    var maxAgents = node ? ((1 / GATES.decodeTpsMin - layerSec) * nodeBwGBs - activeGB) / kvAvgGB
+      : (tps * (activeGB + kvAvgGB) / GATES.decodeTpsMin - activeGB) / kvAvgGB;
+    var agents = kvAvgGB > 0 ? Math.min(sessions, Math.floor(maxAgents + 1e-9)) : sessions;
     agents = Math.max(agents, Math.min(sessions, 1));
     var tpsMulti = agents > 0 ? tpsAt(agents) : tps;
     var ptps = prefillTps(card.tflops, model.activeParamsB, GATES.prefillEffPct) * tp;

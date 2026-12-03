@@ -64,20 +64,26 @@ Claude Max 20x user, request counts per full week spread ±10% while fresh token
 
 Everything is an **estimate for gating**, not a performance prediction:
 
-- Decode: `t/s = bandwidth ÷ (active × bytes) × 50%`, × 90% on a node of more than one GPU.
+- Decode: `t/s = bandwidth ÷ (active × bytes) × 50%` on a single card (nodes: below).
   Batch-1 decode is bandwidth-bound; the 50% covers kernel overhead. MoE caveat: sparse expert
   gather runs cooler than dense (one measured GPT-OSS-class run hit ~28%, not 50%),
-  so MoE estimates skew optimistic — put a measured figure in the override field
-  if you have one. It wins over the estimate.
+  so MoE estimates skew optimistic — on nodes too, whose 82% comes from dense benches. Put a
+  measured figure in the override field if you have one. It wins over the estimate.
 - Prefill: `t/s = TFLOPS × 35% ÷ (2 × active)`, × 90% on a node of more than one GPU. Coarse
   (MoE prefill, batching, framework efficiency and long-context attention cost all move it); it
   feeds the TTFT and capacity gates.
 - Enterprise rows are HGX 8× SXM nodes on NVSwitch, one node per row: VRAM, bandwidth and
   TFLOPS are node totals, TDP and idle are system power (GPUs, CPUs, fans, NICs), the price is
-  the node price. The 2 GB engine overhead counts once per GPU: `2 GB × GPUs`. On a node of
-  more than one GPU, decode and prefill t/s are × 90%: the tensor-parallel loss of a 2-card
-  NVLink bench. That loss grows at long context, so node decode skews optimistic. The measured
-  t/s override still replaces decode. Not modeled: PUE, colocation cost, power circuits. PCIe
+  the node price. The 2 GB engine overhead counts once per GPU: `2 GB × GPUs`. Prefill t/s is
+  × 90%: the tensor-parallel loss of a 2-card NVLink bench. Node decode step time =
+  `(active GB + S × KV/2) ÷ (bandwidth × 82%) + layers × 40 µs`, `t/s(S) = 1 ÷ step`: under TP8
+  each layer adds a fixed all-reduce that does not shrink with the model. The pair fits the
+  TensorRT-LLM TP8 FP8 batch-1 benches on an H200 node (Llama 3.1 70B 184 t/s, 405B 56 t/s); it
+  is one best-case pair for H200, B200 and B300 nodes, so node decode skews optimistic. The
+  measured t/s override still replaces decode and keeps the single-card per-agent ratio.
+  KV replication: each GPU holds max(1, KV heads ÷ GPUs) KV heads (vLLM), so KV per session is
+  × `GPUs ÷ min(KV heads, GPUs)` in fit, sessions fit and decode — 8× for a 1-head (MLA) model
+  on 8 GPUs, 1× for 8 heads or more. Not modeled: PUE, colocation cost, power circuits. PCIe
   multi-card setups are not offered: their interconnect varies too much for one constant.
 - TFLOPS is FP16-dense class; estimated specs are flagged in the card's note. Prices are street
   estimates.
@@ -97,11 +103,12 @@ Everything is an **estimate for gating**, not a performance prediction:
   over a session, so the average turn carries C/2; the fit and TTFT gates use full C.
   C/2 ≤ O + T → the cache term is 0. Not modeled: one-time cache writes.
 - Agents: decode per agent at S agents =
-  `1-agent t/s × (active GB + KV/2) ÷ (active GB + S × KV/2)` — each step reads the active
-  weights once plus every agent's KV at the average context C/2; the 1-agent estimate (or
-  measured override) stands for one agent's read. Agents run in lockstep, an optimistic
-  bound: staggered duty cycles and the compute limit on batched decode (low-TFLOPS cards such
-  as Mac) are not modeled. Prefill is compute-bound and does not scale with batching.
+  `1-agent t/s × (active GB + KV/2) ÷ (active GB + S × KV/2)` on a single card (node form
+  above) — each step reads the active weights once plus every agent's KV at the average
+  context C/2; the 1-agent estimate (or measured override) stands for one agent's read. Agents
+  run in lockstep, an optimistic bound: staggered duty cycles and the compute limit on batched
+  decode (low-TFLOPS cards such as Mac) are not modeled. Prefill is compute-bound and does not
+  scale with batching.
 
 Editable in the UI: card price, quant, KV cache precision, and the usage fields.
 Card specs and model parameters
@@ -121,8 +128,8 @@ Tencent Hy4.
 
 - Bytes per weight: one of the UI quant dropdown values — effective bytes incl. scale/min
   overhead (a raw 4-bit format is 0.5, real block-quants sit above it).
-- `kvPerKGB` (GB of KV per 1K tokens) = `2 × layers × kv_heads × head_dim × kv_bytes ÷ 10⁶`.
-  Hybrid linear-attention models: `layers` = full-attention layers only — linear/DeltaNet
+- `kvPerKGB` (GB of KV per 1K tokens) = `2 × attn_layers × kv_heads × head_dim × kv_bytes ÷ 10⁶`.
+  Hybrid linear-attention models: `attn_layers` = full-attention layers only — linear/DeltaNet
   layers hold a constant-size state, not per-token KV. MHA: `kv_heads = num_attention_heads`;
   GQA: `num_key_value_heads`; MLA/latent-compressed: derive from the latent dim. Halve it for
   fp8 KV.
@@ -131,6 +138,9 @@ Tencent Hy4.
   option added.
 - `maxContextK`: the model's max supported context, caps the dropdown. Declare it whenever it
   exceeds `contextK`.
+- `layers`: hidden layers, MTP/next-n layers excluded (`num_hidden_layers`); sets node decode.
+- `kvHeads`: KV heads per layer (`num_key_value_heads`; MLA latent = 1); sets KV replication
+  on a node.
 - MoE: `totalParamsB` = everything that must be VRAM-resident (all experts);
   `activeParamsB` = routed per token. Tables deliberately offloaded to system RAM go in the
   note, not in `totalParamsB`.

@@ -203,7 +203,7 @@ let usage;                        // last curUsage(), shared with the strip
 function curModel() {
   const d = curPreset();
   return { totalParamsB:d.totalParamsB, activeParamsB:d.activeParamsB,
-           bytesPerWeight:num('m_bpw'), kvPerKGB:d.kvPerKGB,
+           bytesPerWeight:num('m_bpw'), kvPerKGB:d.kvPerKGB, layers:d.layers, kvHeads:d.kvHeads,
            kvScale:parseFloat($('m_kvq').value), maxContextK:d.maxContextK }; }
 function curUsage() { return { hoursPerDay:Math.min(Math.max(num('u_hours'), 0), 168) / 7, usdPerKwh:Math.max(num('u_kwh'), 0), contextK:num('u_ctx'),
   hostedInUsdPerM:Math.max(num('u_hosted_in'), 0), hostedCacheDiscPct:Math.min(Math.max(num('u_cache_disc'), 0), 100),
@@ -277,9 +277,11 @@ const pct = x => Math.round(x * 100) + '%';
 const TIER = { 3: 'new', 5: 'mid cycle', 8: 'old' };
 $('accuracy_body').innerHTML = `
   <p><b>Formulas</b> — fit: weights + KV (working context, capped at the model's max supported context) × KV-cache precision (FP8 = ½ of bf16) + ${G.overheadGB} GB × GPUs vs VRAM ·
+  KV replication on a node: GPUs ÷ min(KV heads, GPUs), × KV per session ·
   sessions fit: (VRAM − weights − overhead) ÷ KV per session, floor ·
-  decode t/s (1 agent): bandwidth ÷ (active × bytes/weight) × ${G.decodeEffPct}% (× ${G.tpEffPct}% tensor-parallel on a node of more than one GPU) ·
+  decode t/s (1 agent): bandwidth ÷ (active × bytes/weight) × ${G.decodeEffPct}% ·
   decode t/s per agent at S agents: 1-agent t/s × (active GB + KV/2) ÷ (active GB + S × KV/2) ·
+  node decode t/s per agent at S agents: 1 ÷ ((active GB + S × KV/2) ÷ (bandwidth × ${G.nodeDecodeEffPct}%) + layers × ${G.nodeLayerUs} µs); a measured t/s override uses the 1-agent form ·
   agents: the most S ≤ sessions fit with t/s per agent ≥ ${G.decodeTpsMin} ·
   prefill: TFLOPS × ${G.prefillEffPct}% ÷ (2×active), × ${G.tpEffPct}% on a node ·
   hosted $/M out: out + (in×(response + tool) + in×(1 − cache disc×(1 − misses))×(context×10³ ÷ 2 − response − tool)) ÷ response ·
