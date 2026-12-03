@@ -130,5 +130,41 @@
     "idleW": 90,
     "priceUSD": 60000,
     "note": "SXM only, sold in 8-GPU HGX systems: the per-card price is a share of a whole system. Native FP4."
+  },
+  {
+    "id": "hgx-h200",
+    "name": "HGX H200 8×141 GB (Hopper)",
+    "gpus": 8,
+    "vramGB": 1128,
+    "bandwidthGBs": 39120,
+    "tflops": 8564,
+    "tdpW": 10200,
+    "idleW": 2000,
+    "priceUSD": 320000,
+    "note": "8 SXM GPUs on NVSwitch; VRAM, bandwidth and TFLOPS are node totals. System power (TDP and idle) is estimated. Needs datacenter power and cooling. FP8 yes, FP4 no."
+  },
+  {
+    "id": "hgx-b200",
+    "name": "HGX B200 8×180 GB (Blackwell)",
+    "gpus": 8,
+    "vramGB": 1440,
+    "bandwidthGBs": 65520,
+    "tflops": 18041,
+    "tdpW": 14300,
+    "idleW": 2500,
+    "priceUSD": 450000,
+    "note": "8 SXM GPUs on NVSwitch; VRAM, bandwidth and TFLOPS are node totals. System power (TDP and idle) is estimated. Needs datacenter power and cooling. FP8 and native FP4."
+  },
+  {
+    "id": "hgx-b300",
+    "name": "HGX B300 8×288 GB (Blackwell Ultra)",
+    "gpus": 8,
+    "vramGB": 2304,
+    "bandwidthGBs": 65520,
+    "tflops": 19709,
+    "tdpW": 14000,
+    "idleW": 2500,
+    "priceUSD": 550000,
+    "note": "8 SXM GPUs on NVSwitch; VRAM, bandwidth and TFLOPS are node totals. System power (TDP and idle) is estimated. Needs datacenter power and cooling. FP8 and native FP4; INT8 and FP64 throughput are cut."
   }
 ]

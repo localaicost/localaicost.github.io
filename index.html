@@ -36,6 +36,9 @@
   tbody tr { cursor:pointer; }
   tbody tr:hover { background:#1c2530; }
   tbody tr.sel { outline:2px solid var(--acc); outline-offset:-2px; }
+  tbody tr.group, tbody tr.group:hover { cursor:default; background:none; }
+  tr.group td { color:var(--acc); font-weight:600; font-size:13px; text-transform:uppercase;
+                letter-spacing:.06em; padding-top:14px; }
   .card-name { white-space:nowrap; }
   .badge { display:inline-block; padding:2px 9px; border-radius:20px; font-size:12px;
            font-weight:700; letter-spacing:.03em; white-space:nowrap; }
@@ -151,6 +154,7 @@ async function load(file) {
   return r.json();
 }
 const [CARDS, MODELS] = await Promise.all([load('cards.json'), load('models.json')]);
+CARDS.sort((a, b) => (a.gpus > 1) - (b.gpus > 1));  // workstation cards first, then Enterprise nodes
 
 // --- model preset wiring (only the model dropdown fills fields) ---
 $('m_preset').innerHTML = MODELS.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
@@ -170,7 +174,8 @@ const applyModel = () => {
 
 // --- build card table rows once ---
 const tbody = document.querySelector('#cards tbody');
-tbody.innerHTML = CARDS.map(c => `
+tbody.innerHTML = CARDS.map((c, i) => `${c.gpus > 1 && !(CARDS[i - 1]?.gpus > 1)
+    ? '<tr class="group"><td colspan="10">Enterprise</td></tr>' : ''}
   <tr data-card="${c.id}">
     <td class="card-name">${c.name}</td>
     <td class="vram">${c.vramGB}</td>
@@ -271,17 +276,17 @@ document.addEventListener('input', e => {
 const pct = x => Math.round(x * 100) + '%';
 const TIER = { 3: 'new', 5: 'mid cycle', 8: 'old' };
 $('accuracy_body').innerHTML = `
-  <p><b>Formulas</b> — fit: weights + KV (working context, capped at the model's max supported context) × KV-cache precision (FP8 = ½ of bf16) + ${G.overheadGB} GB vs VRAM ·
+  <p><b>Formulas</b> — fit: weights + KV (working context, capped at the model's max supported context) × KV-cache precision (FP8 = ½ of bf16) + ${G.overheadGB} GB × GPUs vs VRAM ·
   sessions fit: (VRAM − weights − overhead) ÷ KV per session, floor ·
-  decode t/s (1 agent): bandwidth ÷ (active × bytes/weight) × ${G.decodeEffPct}% ·
+  decode t/s (1 agent): bandwidth ÷ (active × bytes/weight) × ${G.decodeEffPct}% (× ${G.tpEffPct}% tensor-parallel on a node of more than one GPU) ·
   decode t/s per agent at S agents: 1-agent t/s × (active GB + KV/2) ÷ (active GB + S × KV/2) ·
   agents: the most S ≤ sessions fit with t/s per agent ≥ ${G.decodeTpsMin} ·
-  prefill: TFLOPS × ${G.prefillEffPct}% ÷ (2×active) ·
+  prefill: TFLOPS × ${G.prefillEffPct}% ÷ (2×active), × ${G.tpEffPct}% on a node ·
   hosted $/M out: out + (in×(response + tool) + in×(1 − cache disc×(1 − misses))×(context×10³ ÷ 2 − response − tool)) ÷ response ·
   turns / day at S agents: usage hours × 3600 ÷ ((response + tool) ÷ prefill t/s + response ÷ (S × t/s per agent)) ·
   fresh tokens / week: turns / day × (response + tool) × 7 ·
   output / year: turns / day × response × 365 ·
-  electricity: idle 24/7 + TDP for all usage hours ·
+  electricity: idle 24/7 + TDP for all usage hours (system power on a node) ·
   break-even: price×(1−${G.buyHorizonYears} y resale) ÷ (output / year × hosted $/M ÷ 10⁶ − annual electricity), for 1 agent and for the agents</p>
   <p><b>Gates</b> — per card, in order: fit (≥ 1 session) → decode ≥ ${G.decodeTpsMin} t/s (1 agent) → TTFT ≤ ${G.ttftFailMin} min
   (warn &gt; ${G.ttftWarnMin}) → 1-agent fresh tokens/week ≥ ${G.freshPerWeekMin / 1e6}M →

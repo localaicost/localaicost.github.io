@@ -153,6 +153,20 @@ assert.equal(r.verdict, 'NO_FIT');
 r = C.evaluate(r5090, { ...m27, maxContextK: 256, kvScale: 0.5 }, { ...usage, contextK: 256 });
 assert.equal(r.verdict, 'PASS');
 
+// --- multi-GPU node: overhead is 2 GB per GPU → 16.2 + 2.096 + 2 × 2 = 22.296 GB
+assert.ok(Math.abs(C.fitGB(27, 0.6, 0.0655, 32, 1, 2).totalGB - 22.296) < 0.001);
+// 2 × 3090 node: decode 1872 ÷ 16.2 × 50% × 90% = 52.0 t/s; prefill 284 TFLOPS × 35% ÷ 54 × 90%
+// = 1656.7 t/s → 32K TTFT 0.3219 min; sessions (48 − 16.2 − 4) ÷ 2.096 = 13.3 → 13 (14 at 2 GB)
+const node2 = { ...r3090, gpus: 2, vramGB: 48, bandwidthGBs: 1872, tflops: 284 };
+r = C.evaluate(node2, m27, usage);
+assert.ok(Math.abs(r.tps - C.decodeTps(1872, 27, 0.6, 50) * 0.9) < 1e-9, `node tps ${r.tps}`);
+assert.ok(Math.abs(r.ttftMin - 0.32193) < 1e-5, `node ttft ${r.ttftMin}`);
+assert.equal(r.sessions, 13, `node sessions ${r.sessions}`);
+// the measured override still replaces decode on a node
+assert.equal(C.evaluate(node2, m27, usage, 20).tps, 20);
+// a card with no gpus field evaluates as 1 GPU
+assert.deepEqual(C.evaluate({ ...r3090, gpus: 1 }, m27, usage), C.evaluate(r3090, m27, usage));
+
 // presets: cards.json × models.json parse and evaluate to finite numbers
 const cards = require('../cards.json'), models = require('../models.json');
 for (const m of models) {
@@ -172,12 +186,17 @@ for (const m of models) for (const c of cards) {
   for (const k of ['totalGB', 'tps', 'tpsMulti', 'ttftMin', 'freshPerWeek', 'freshPerWeekMulti', 'netHardwareUSD',
     'elecAnnualUSD', 'hostedUsdPerM', 'sessions', 'agents'])
     assert.ok(Number.isFinite(r[k]), `${c.id} × ${m.id}: ${k} = ${r[k]}`);
+  // HGX nodes fit every model preset, so each row shows a verdict, t/s, TTFT and break-even
+  if (c.gpus > 1) assert.notEqual(r.verdict, 'NO_FIT', `${c.id} × ${m.id}: node row`);
 }
+assert.deepEqual(cards.filter(c => c.gpus > 1).map(c => c.gpus), [8, 8, 8]);
+// gpus is absent or a positive integer: a bad count would skew overhead and the table grouping
+for (const c of cards) assert.ok(c.gpus === undefined || (Number.isInteger(c.gpus) && c.gpus > 0), `${c.id}: gpus`);
 
 // every card must fit at least one model at the lightest settings (128K = UI min, fp8 KV)
 for (const c of cards) {
   const fitsAny = models.some(m =>
-    C.fitGB(m.totalParamsB, m.bytesPerWeight, m.kvPerKGB, 128, 0.5).totalGB <= c.vramGB);
+    C.fitGB(m.totalParamsB, m.bytesPerWeight, m.kvPerKGB, 128, 0.5, c.gpus).totalGB <= c.vramGB);
   assert.ok(fitsAny, `${c.id}: fits no model at 128K fp8 KV — a useless row`);
 }
 
