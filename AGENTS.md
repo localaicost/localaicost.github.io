@@ -36,8 +36,10 @@ first: formulas, gate order, accuracy caveats and presets live there.
 - No build, no dependencies, no frameworks.
 - No decision dates in AGENTS.md — git history has them.
 - Live market price feeds are planned but unbuilt — don't scaffold for them.
-- One card per row — no multi-GPU composites: the interconnect is a variable the formulas can't
-  see (2-card bench: NVLink ~10% off, PCIe Gen3 P2P ~40% off, both degrade 2–4× more by 260K).
+- No PCIe multi-card composites: their interconnect is a variable the formulas can't see
+  (2-card bench: NVLink ~10% off, PCIe Gen3 P2P ~40% off, both degrade 2–4× more by 260K).
+- NVLink SXM nodes (HGX 8×) are one row (`gpus` > 1): NVSwitch is one fixed interconnect, so
+  decode and prefill take `GATES.tpEffPct` (90%) and the overhead is 2 GB × `gpus`.
 - Model presets are current-gen (2026) — check the HF repo `createdAt` before adding.
 
 ## Decisions
@@ -79,11 +81,16 @@ Made on purpose — don't reverse them silently.
   still added) — fresh input, not turns, tracks plan limits; 12M = one logged Pro week at the
   cap; full-price buyers don't buy to match it.
 - Agents = most S ≤ sessions fit with t/s per agent ≥ the decode floor; sessions fit =
-  `floor((VRAM − weights − 2 GB) ÷ KV per session)` (2 GB engine-level); turns/day at S =
-  `usage h × 3600 ÷ ((O+T) ÷ prefill t/s + O ÷ (S × t/s(S)))`; prefill doesn't batch.
+  `floor((VRAM − weights − 2 GB × gpus) ÷ KV per session)` (2 GB engine-level, per GPU);
+  turns/day at S = `usage h × 3600 ÷ ((O+T) ÷ prefill t/s + O ÷ (S × t/s(S)))`; prefill
+  doesn't batch.
 - Per-session decode reads every session's KV: `t/s(S) = t/s(1) × (active + KV/2) ÷
   (active + S × KV/2)`, KV at C/2 — anchored at S = 1 (batch-1 estimate and measured override
   stay put; a 2-card bench shows batch-1 also decays with context, single-card magnitude
   unconfirmed — the measured override subsumes it). Lockstep, no compute cap on batched
   decode: optimistic bound.
 - Electricity bills TDP for all usage hours — the card runs at capacity for them.
+- One HGX node = one row: VRAM, bandwidth, TFLOPS are node totals, TDP/idle system power, the
+  node price; `gpus` defaults to 1; `gpus` > 1 ⇒ decode and prefill × 90% TP efficiency (the
+  measured override still replaces decode), fit and sessions fit take 2 GB × `gpus`; no PUE,
+  colocation or 4×/NVL72 rows.

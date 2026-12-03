@@ -16,7 +16,10 @@
     ttftFailMin: 30,      // TOO_SLOW above
     freshPerWeekMin: 12e6, // TOO_SLOW below (1 agent's fresh input tokens; one Pro plan user's week)
     buyHorizonYears: 3,   // break-even beyond this → rent; also the resale point
-    overheadGB: 2,        // CUDA context + activation margin
+    overheadGB: 2,        // per GPU: CUDA context + activation margin
+    // % of aggregate decode and prefill t/s a node of more than one GPU reaches
+    // shortcut: 90% from the 2-card NVLink bench, refine per #6
+    tpEffPct: 90,
     decodeEffPct: 50,     // % of bandwidth-bound decode t/s reached
     prefillEffPct: 35,    // % of TFLOPS-bound prefill t/s reached
     depreciationPerYear: 0.25,
@@ -28,12 +31,13 @@
     return Math.pow(1 - GATES.depreciationPerYear, years);
   }
 
-  // weights + KV + overhead, for a context of `contextK` thousand tokens
-  // kvScale: KV-cache precision, 1 = bf16 (default), 0.5 = fp8
-  function fitGB(totalParamsB, bytesPerWeight, kvPerKGB, contextK, kvScale) {
+  // weights + KV + overhead (per GPU), for a context of `contextK` thousand tokens
+  // kvScale: KV-cache precision, 1 = bf16 (default), 0.5 = fp8; gpus defaults to 1
+  function fitGB(totalParamsB, bytesPerWeight, kvPerKGB, contextK, kvScale, gpus) {
     var weightsGB = totalParamsB * bytesPerWeight;
     var kvGB = kvPerKGB * (kvScale || 1) * contextK;
-    return { weightsGB: weightsGB, kvGB: kvGB, totalGB: weightsGB + kvGB + GATES.overheadGB };
+    var overheadGB = GATES.overheadGB * (gpus || 1);
+    return { weightsGB: weightsGB, kvGB: kvGB, overheadGB: overheadGB, totalGB: weightsGB + kvGB + overheadGB };
   }
 
   // batch-1 decode is bandwidth-bound: every token re-reads active weights
@@ -81,7 +85,7 @@
     return n + (s[(v - 20) % 10] || s[v] || s[0]);
   }
 
-  // card: {vramGB, bandwidthGBs, tflops, tdpW, idleW, priceUSD}
+  // card: {vramGB, bandwidthGBs, tflops, tdpW, idleW, priceUSD, gpus?} — a node gives totals
   // model:{totalParamsB, activeParamsB, bytesPerWeight, kvPerKGB, kvScale?, maxContextK?}
   // usage:{hoursPerDay, usdPerKwh, contextK, hostedUsdPerM, hostedInUsdPerM,
   //        hostedCacheDiscPct, cacheMissPct, outTokensPerTurn, toolTokensPerTurn}
@@ -91,15 +95,16 @@
 
     // working context = a session's prompt fill (system prompt included), capped at the model's max
     var promptK = (model.maxContextK != null) ? Math.min(usage.contextK, model.maxContextK) : usage.contextK;
-    var mem = fitGB(model.totalParamsB, model.bytesPerWeight, model.kvPerKGB, promptK, model.kvScale);
+    var mem = fitGB(model.totalParamsB, model.bytesPerWeight, model.kvPerKGB, promptK, model.kvScale, card.gpus);
     var fits = mem.totalGB <= card.vramGB;
-    // concurrent sessions the VRAM holds (the 2 GB overhead is engine-level, not per session)
+    // concurrent sessions the VRAM holds (the overhead is engine-level per GPU, not per session)
     var sessions = fits && mem.kvGB > 0
-      ? Math.floor((card.vramGB - mem.weightsGB - GATES.overheadGB) / mem.kvGB + 1e-9)
+      ? Math.floor((card.vramGB - mem.weightsGB - mem.overheadGB) / mem.kvGB + 1e-9)
       : (fits ? 1 : 0);
 
+    var tp = (card.gpus > 1) ? GATES.tpEffPct / 100 : 1;
     var tps = (tpsOverride != null) ? tpsOverride
-      : decodeTps(card.bandwidthGBs, model.activeParamsB, model.bytesPerWeight, GATES.decodeEffPct);
+      : decodeTps(card.bandwidthGBs, model.activeParamsB, model.bytesPerWeight, GATES.decodeEffPct) * tp;
     // per-session decode t/s at batch s: each step reads the active weights once plus every
     // session's KV at the average context (C/2); the batch-1 figure stands for one session's read
     var activeGB = model.activeParamsB * model.bytesPerWeight, kvAvgGB = mem.kvGB / 2;
@@ -110,7 +115,7 @@
       : sessions;
     agents = Math.max(agents, Math.min(sessions, 1));
     var tpsMulti = agents > 0 ? tpsAt(agents) : tps;
-    var ptps = prefillTps(card.tflops, model.activeParamsB, GATES.prefillEffPct);
+    var ptps = prefillTps(card.tflops, model.activeParamsB, GATES.prefillEffPct) * tp;
     var ttft = promptK * 1000 / ptps / 60;
 
     var netHardware = card.priceUSD * (1 - resaleFraction(GATES.buyHorizonYears));
@@ -133,7 +138,7 @@
     if (!fits) {
       verdict = 'NO_FIT';
       reasons.push('Needs ~' + mem.totalGB.toFixed(1) + ' GB (weights ' + mem.weightsGB.toFixed(1) +
-        ' + KV ' + mem.kvGB.toFixed(1) + ' + ' + GATES.overheadGB + ' overhead); card has ' + card.vramGB + ' GB.');
+        ' + KV ' + mem.kvGB.toFixed(1) + ' + ' + mem.overheadGB + ' overhead); card has ' + card.vramGB + ' GB.');
     } else if (tps < GATES.decodeTpsMin) {
       verdict = 'TOO_SLOW';
       reasons.push('Decode ~' + tps.toFixed(1) + ' t/s — below the ' + GATES.decodeTpsMin + ' t/s usability floor.');
@@ -170,7 +175,7 @@
     return {
       verdict: verdict,
       reasons: reasons,
-      totalGB: fits ? mem.weightsGB + mem.kvGB * agents + GATES.overheadGB : mem.totalGB,
+      totalGB: fits ? mem.weightsGB + mem.kvGB * agents + mem.overheadGB : mem.totalGB,
       sessions: sessions,
       agents: agents,
       agentsReason: agentsReason,

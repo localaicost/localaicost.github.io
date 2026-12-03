@@ -20,8 +20,8 @@ python3 -m http.server 8080   # → http://localhost:8080
 Gates run in series; failing one sets the verdict (break-even and $/M are still shown):
 
 1. Fit —
-   `total_params × bytes/weight + KV/1K × working context + 2 GB ≤ VRAM`, i.e. VRAM holds at
-   least one session.
+   `total_params × bytes/weight + KV/1K × working context + 2 GB × GPUs ≤ VRAM`, i.e. VRAM
+   holds at least one session.
 2. Usability — decode ≥ 10 t/s for one agent; first token (working context)
    ≤ 30 min prefill, warn above 5 min. Rationale: slow decode is un-interactive;
    nobody waits 30 min for an agent to start working.
@@ -40,7 +40,7 @@ shown for one agent and for the most agents it serves:
   response ÷ (S × decode t/s per agent))`. Prefill is compute-bound and does not batch.
 - Fresh tokens / week = `turns / day × (response + tool output) × 7`.
 - Agents = the most S ≤ sessions fit whose decode t/s per agent stays ≥ 10; sessions fit =
-  `floor((VRAM − weights − 2 GB) ÷ KV per session)`.
+  `floor((VRAM − weights − 2 GB × GPUs) ÷ KV per session)`.
 - Break-even is shown for both; the verdict uses the agents'.
 
 Verdicts: `PASS` / `RENT` / `NO_FIT` / `TOO_SLOW` (shown as "NO FIT" / "TOO SLOW") +
@@ -64,13 +64,21 @@ Claude Max 20x user, request counts per full week spread ±10% while fresh token
 
 Everything is an **estimate for gating**, not a performance prediction:
 
-- Decode: `t/s = bandwidth ÷ (active × bytes) × 50%`. Batch-1 decode is
-  bandwidth-bound; the 50% covers kernel overhead. MoE caveat: sparse expert
+- Decode: `t/s = bandwidth ÷ (active × bytes) × 50%`, × 90% on a node of more than one GPU.
+  Batch-1 decode is bandwidth-bound; the 50% covers kernel overhead. MoE caveat: sparse expert
   gather runs cooler than dense (one measured GPT-OSS-class run hit ~28%, not 50%),
   so MoE estimates skew optimistic — put a measured figure in the override field
   if you have one. It wins over the estimate.
-- Prefill: `t/s = TFLOPS × 35% ÷ (2 × active)`. Coarse (MoE prefill, batching, framework
-  efficiency and long-context attention cost all move it); it feeds the TTFT and capacity gates.
+- Prefill: `t/s = TFLOPS × 35% ÷ (2 × active)`, × 90% on a node of more than one GPU. Coarse
+  (MoE prefill, batching, framework efficiency and long-context attention cost all move it); it
+  feeds the TTFT and capacity gates.
+- Enterprise rows are HGX 8× SXM nodes on NVSwitch, one node per row: VRAM, bandwidth and
+  TFLOPS are node totals, TDP and idle are system power (GPUs, CPUs, fans, NICs), the price is
+  the node price. The 2 GB engine overhead counts once per GPU: `2 GB × GPUs`. On a node of
+  more than one GPU, decode and prefill t/s are × 90%: the tensor-parallel loss of a 2-card
+  NVLink bench. That loss grows at long context, so node decode skews optimistic. The measured
+  t/s override still replaces decode. Not modeled: PUE, colocation cost, power circuits. PCIe
+  multi-card setups are not offered: their interconnect varies too much for one constant.
 - TFLOPS is FP16-dense class; estimated specs are flagged in the card's note. Prices are street
   estimates.
 - KV/1K values are bf16; the KV cache precision dropdown halves them for fp8.
@@ -103,7 +111,8 @@ are fixed preset data.
 
 Cards: RTX PRO 6000, RTX 3090 (used), 4090, 5090, DGX Spark, Mac Studio M3 Ultra 512 GB,
 Mac Studio M5 Ultra 512 GB, and the server tier: H100 PCIe 80 GB, H100 NVL 94 GB, H200 141 GB,
-B200 180 GB, B300 288 GB.
+B200 180 GB, B300 288 GB. Enterprise: HGX H200 8×141 GB, HGX B200 8×180 GB,
+HGX B300 8×288 GB.
 
 Models: GLM-5.3-Flash, DeepSeek-V4-Flash-0731, Qwen3.8-Flash-Next, Qwen3.8-27B.
 
