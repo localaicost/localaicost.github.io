@@ -33,17 +33,6 @@
     "note": "Native FP4. 575 W goes through one 12V-2x6 connector, which has melting reports. NVIDIA recommends a 1000 W PSU."
   },
   {
-    "id": "m3u",
-    "name": "Mac Studio M3 Ultra 512 GB",
-    "vramGB": 512,
-    "bandwidthGBs": 819,
-    "tflops": 40,
-    "tdpW": 280,
-    "idleW": 10,
-    "priceUSD": 16500,
-    "note": "TFLOPS and power are estimates. macOS caps GPU memory at ~75% of RAM by default; the 512 GB fit assumes it was raised with sysctl iogpu.wired_limit_mb. No CUDA: runs MLX or llama.cpp, not CUDA serving stacks."
-  },
-  {
     "id": "m5u",
     "name": "Mac Studio M5 Ultra 512 GB",
     "vramGB": 512,
@@ -86,28 +75,6 @@
     "idleW": 60,
     "priceUSD": 45000,
     "note": "700 W is the SXM module, sold only on 4- or 8-GPU HGX boards. The PCIe part is the H200 NVL at 600 W. FP8 yes, FP4 no."
-  },
-  {
-    "id": "b200",
-    "name": "NVIDIA B200 180 GB (Blackwell)",
-    "vramGB": 180,
-    "bandwidthGBs": 8190,
-    "tflops": 2219,
-    "tdpW": 1000,
-    "idleW": 80,
-    "priceUSD": 50000,
-    "note": "SXM only, sold in 8-GPU HGX systems: the per-card price is a share of a whole system. Native FP4."
-  },
-  {
-    "id": "b300",
-    "name": "NVIDIA B300 288 GB (Blackwell Ultra)",
-    "vramGB": 288,
-    "bandwidthGBs": 8190,
-    "tflops": 2464,
-    "tdpW": 1100,
-    "idleW": 90,
-    "priceUSD": 60000,
-    "note": "SXM only, sold in 8-GPU HGX systems: the per-card price is a share of a whole system. Native FP4."
   },
   {
     "id": "hgx-h200",
