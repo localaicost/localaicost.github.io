@@ -64,6 +64,8 @@ Made on purpose — don't reverse them silently.
   in the list, below the decode floor on every preset but one MoE model; RTX 3090 — below the
   decode floor on every preset; Kimi K3.1 Pro — 3T-class, ~1.5 TB at FP4, too large;
   Hy4-flash — just above Qwen3.8-27B on intelligence.
+- Card rows are products you can buy: no M3 Ultra (M5 Ultra replaced it); no single B200 or
+  B300 (SXM only, sold only in 8-GPU HGX nodes, which have rows).
 - Resale = 25%/yr declining balance over the PASS horizon — businesses rarely resell, so no
   short-hold variant.
 - Break-even nets electricity out of hosted savings.
