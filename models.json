@@ -1,5 +1,37 @@
 [
   {
+    "id": "ergo",
+    "name": "Amazon Ergo 1.1T/55B (1M ctx)",
+    "totalParamsB": 1103,
+    "activeParamsB": 55,
+    "bytesPerWeight": 0.55,
+    "kvPerKGB": 0.0655,
+    "layers": 64,
+    "kvHeads": 8,
+    "contextK": 256,
+    "maxContextK": 1000,
+    "hostedUsdPerM": 3,
+    "hostedInUsdPerM": 1,
+    "hostedCacheDiscPct": 97,
+    "note": "Native MXFP4. ~610 GB → HGX nodes only. KV: 16 of 64 layers are global GQA (8 kv heads × 128 dim) → 65.5 KB/token bf16; the other 48 use a 512-token window, constant per session."
+  },
+  {
+    "id": "hy4",
+    "name": "Tencent Hy4 774B/49B (1M ctx)",
+    "totalParamsB": 774,
+    "activeParamsB": 49,
+    "bytesPerWeight": 0.6,
+    "kvPerKGB": 0.1,
+    "layers": 78,
+    "kvHeads": 1,
+    "contextK": 256,
+    "maxContextK": 1000,
+    "hostedUsdPerM": 2.5,
+    "hostedInUsdPerM": 0.83,
+    "hostedCacheDiscPct": 95,
+    "note": "Total includes vision and the 3.3 B built-in speculative drafter. ~465 GB Q4 → Mac 512 GB or HGX nodes. KV: MLA latent (512 + 64 rope) on 78 sparse-attn layers + fp8 indexer keys ≈ 100 KB/token (estimate)."
+  },
+  {
     "id": "glm53-flash",
     "name": "GLM-5.3-Flash 320B/18B (1M ctx)",
     "totalParamsB": 320,
@@ -62,37 +94,5 @@
     "hostedInUsdPerM": 0.5,
     "hostedCacheDiscPct": 90,
     "note": "KV: only 16 of 64 layers are full-attention GQA (4 kv heads × 256 dim) → 65.5 KB/token bf16; the 48 Gated-DeltaNet layers hold constant state, not per-token KV. Context extends to 1M."
-  },
-  {
-    "id": "ergo",
-    "name": "Amazon Ergo 1.1T/55B (1M ctx)",
-    "totalParamsB": 1103,
-    "activeParamsB": 55,
-    "bytesPerWeight": 0.55,
-    "kvPerKGB": 0.0655,
-    "layers": 64,
-    "kvHeads": 8,
-    "contextK": 256,
-    "maxContextK": 1000,
-    "hostedUsdPerM": 3,
-    "hostedInUsdPerM": 1,
-    "hostedCacheDiscPct": 97,
-    "note": "Native MXFP4. ~610 GB → HGX nodes only. KV: 16 of 64 layers are global GQA (8 kv heads × 128 dim) → 65.5 KB/token bf16; the other 48 use a 512-token window, constant per session."
-  },
-  {
-    "id": "hy4",
-    "name": "Tencent Hy4 774B/49B (1M ctx)",
-    "totalParamsB": 774,
-    "activeParamsB": 49,
-    "bytesPerWeight": 0.6,
-    "kvPerKGB": 0.1,
-    "layers": 78,
-    "kvHeads": 1,
-    "contextK": 256,
-    "maxContextK": 1000,
-    "hostedUsdPerM": 2.5,
-    "hostedInUsdPerM": 0.83,
-    "hostedCacheDiscPct": 95,
-    "note": "Total includes vision and the 3.3 B built-in speculative drafter. ~465 GB Q4 → Mac 512 GB or HGX nodes. KV: MLA latent (512 + 64 rope) on 78 sparse-attn layers + fp8 indexer keys ≈ 100 KB/token (estimate)."
   }
 ]

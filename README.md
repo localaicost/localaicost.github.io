@@ -120,8 +120,8 @@ Cards: RTX PRO 6000, 4090, 5090, Mac Studio M5 Ultra 512 GB,
 and the server tier: H100 PCIe 80 GB, H100 NVL 94 GB, H200 141 GB.
 Enterprise: HGX H200 8×141 GB, HGX B200 8×180 GB, HGX B300 8×288 GB.
 
-Models: GLM-5.3-Flash, DeepSeek-V4-Flash-0731, Qwen3.8-Flash-Next, Qwen3.8-27B, Amazon Ergo,
-Tencent Hy4.
+Models: Amazon Ergo, Tencent Hy4, GLM-5.3-Flash, DeepSeek-V4-Flash-0731, Qwen3.8-Flash-Next,
+Qwen3.8-27B.
 
 ### Adding a model preset
 
