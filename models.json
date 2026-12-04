@@ -80,6 +80,22 @@
     "note": "Total includes ≈ 0.45 B vision. +51 B n-gram table lives in system RAM (~28–31 GB at 4-bit) — excluded from fit. KV: only 12/48 layers cache (QSA), ≈ 25 KB/token. Context extends to 1M."
   },
   {
+    "id": "qwen4-35b",
+    "name": "Qwen4-35B-A3B (35B + 2B MTP / 3B active, 1M ctx)",
+    "totalParamsB": 36.3,
+    "activeParamsB": 3,
+    "bytesPerWeight": 0.55,
+    "kvPerKGB": 0.021,
+    "layers": 40,
+    "kvHeads": 2,
+    "contextK": 256,
+    "maxContextK": 1000,
+    "hostedUsdPerM": 0.36,
+    "hostedInUsdPerM": 0.06,
+    "hostedCacheDiscPct": 95,
+    "note": "Total includes vision and MTP. +20.5 B n-gram table lives in system RAM (~11–12 GB at 4-bit) — excluded from fit. KV: only 10/40 layers cache (QSA, 2 kv heads × 256 dim) + fp8 indexer keys ≈ 21 KB/token (indexer estimate)."
+  },
+  {
     "id": "qwen38-27b",
     "name": "Qwen3.8-27B (dense, 256K ctx)",
     "totalParamsB": 27,
