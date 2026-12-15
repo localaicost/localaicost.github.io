@@ -82,6 +82,7 @@
           <option value="0.69">Q5_K_M (~0.69)</option>
           <option value="0.6" selected>Q4_K_M (~0.6)</option>
           <option value="0.55">MXFP4 (~0.55)</option>
+          <option id="m_bpw_vendor" hidden></option>
         </select></label>
       <label>KV cache
         <select id="m_kvq" class="inline">
@@ -163,6 +164,11 @@ const applyModel = () => {
   const d = curPreset();
   $('m_total').textContent = d.totalParamsB;
   $('m_active').textContent = d.activeParamsB;
+  // a preset sized from its vendor file gets its own option when no fixed value matches
+  const vend = $('m_bpw_vendor');
+  vend.hidden = [...$('m_bpw').options].some(o => o !== vend && +o.value === d.bytesPerWeight);
+  vend.value = d.bytesPerWeight;
+  vend.textContent = `Vendor file (${d.bytesPerWeight})`;
   $('m_bpw').value = d.bytesPerWeight;  // preset quant; user can override after
   if (!$('u_ctx').querySelector(`option[value="${d.contextK}"]`)) $('u_ctx').add(new Option(d.contextK + 'K', d.contextK));
   $('u_ctx').value = d.contextK;  // model's default working context; user can change
