@@ -4,7 +4,7 @@
     "name": "Amazon Ergo 1.1T/55B (1M ctx)",
     "totalParamsB": 1103,
     "activeParamsB": 55,
-    "bytesPerWeight": 0.55,
+    "bytesPerWeight": 0.568,
     "kvPerKGB": 0.0655,
     "layers": 64,
     "kvHeads": 8,
@@ -13,14 +13,14 @@
     "hostedUsdPerM": 3,
     "hostedInUsdPerM": 1,
     "hostedCacheDiscPct": 97,
-    "note": "Native MXFP4. ~610 GB → HGX nodes only. KV: 16 of 64 layers are global GQA (8 kv heads × 128 dim) → 65.5 KB/token bf16; the other 48 use a 512-token window, constant per session."
+    "note": "Native MXFP4. ~626 GB → HGX nodes only. KV: 16 of 64 layers are global GQA (8 kv heads × 128 dim) → 65.5 KB/token bf16; the other 48 use a 512-token window, constant per session."
   },
   {
     "id": "hy4",
     "name": "Tencent Hy4 774B/49B (1M ctx)",
     "totalParamsB": 774,
     "activeParamsB": 49,
-    "bytesPerWeight": 0.6,
+    "bytesPerWeight": 0.611,
     "kvPerKGB": 0.1,
     "layers": 78,
     "kvHeads": 1,
@@ -29,7 +29,7 @@
     "hostedUsdPerM": 2.5,
     "hostedInUsdPerM": 0.83,
     "hostedCacheDiscPct": 95,
-    "note": "Total includes vision and the 3.3 B built-in speculative drafter. ~465 GB Q4 → Mac 512 GB or HGX nodes. KV: MLA latent (512 + 64 rope) on 78 sparse-attn layers + fp8 indexer keys ≈ 100 KB/token (estimate)."
+    "note": "Total includes vision and the 3.3 B built-in speculative drafter. ~473 GB Q4 → Mac 512 GB or HGX nodes. KV: MLA latent (512 + 64 rope) on 78 sparse-attn layers + fp8 indexer keys ≈ 100 KB/token (estimate)."
   },
   {
     "id": "glm53-flash",
@@ -52,7 +52,7 @@
     "name": "DeepSeek-V4-Flash-0731 284B/13B (1M ctx)",
     "totalParamsB": 284,
     "activeParamsB": 13,
-    "bytesPerWeight": 0.55,
+    "bytesPerWeight": 0.588,
     "kvPerKGB": 0.02,
     "layers": 43,
     "kvHeads": 1,
@@ -61,7 +61,7 @@
     "hostedUsdPerM": 1.32,
     "hostedInUsdPerM": 0.44,
     "hostedCacheDiscPct": 97,
-    "note": "Native FP4+FP8; 0731 is a checkpoint tag. ~156 GB → 2×96 GB or 192 GB+ unified. Hybrid CSA/HCA attn: KV at 1M ≈ 20 GB (estimate). Hosted as deepseek-flash; peak rate (off-peak −50%) — worst case assumed."
+    "note": "Native FP4+FP8; 0731 is a checkpoint tag. ~167 GB → 2×96 GB or 192 GB+ unified. Hybrid CSA/HCA attn: KV at 1M ≈ 20 GB (estimate). Hosted as deepseek-flash; peak rate (off-peak −50%) — worst case assumed."
   },
   {
     "id": "qwen38-flash",

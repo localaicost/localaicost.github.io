@@ -126,7 +126,8 @@ Qwen4-35B-A3B, Qwen3.8-27B.
 ### Adding a model preset
 
 - Bytes per weight: one of the UI quant dropdown values — effective bytes incl. scale/min
-  overhead (a raw 4-bit format is 0.5, real block-quants sit above it).
+  overhead (a raw 4-bit format is 0.5, real block-quants sit above it); a vendor release uses
+  its weight files' bytes ÷ total params, shown as its own dropdown option.
 - `kvPerKGB` (GB of KV per 1K tokens) = `2 × attn_layers × kv_heads × head_dim × kv_bytes ÷ 10⁶`.
   Hybrid linear-attention models: `attn_layers` = full-attention layers only — linear/DeltaNet
   layers hold a constant-size state, not per-token KV. MHA: `kv_heads = num_attention_heads`;

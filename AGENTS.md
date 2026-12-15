@@ -42,6 +42,8 @@ first: formulas, gate order, accuracy caveats and presets live there.
   prefill takes `GATES.tpEffPct` (90%), decode the node per-layer form, and the overhead is
   2 GB × `gpus`.
 - Model presets are current-gen (2026) — check the HF repo `createdAt` before adding.
+- Preset quant = the vendor's own ~4-bit release (Ergo ships MXFP4/MXFP8/FP16 → MXFP4), its
+  quant team included (Tencent AngelSlim); none → a community ~4-bit.
 - Detail the code doesn't show goes in the commit or README — never in module header comments.
 - A fact the code and paths don't show lives in one doc (README), updated in the MR that
   changes it; formula text is the one exception, kept in the four places above.
@@ -75,6 +77,8 @@ Made on purpose — don't reverse them silently.
 - Working context and hosted $/M are prefilled per preset, stay user-editable.
 - Quant dropdown spans FP8–4-bit; presets default ~FP4 — below 4-bit agentic quality falls
   double digits and no gate models quality; BF16 weights out (2× FP8 memory, not run locally).
+- No trading quality for fit: no smaller model or harder quant so a smaller card passes — a
+  weaker model costs more hand-holding.
 - KV precision is a dropdown (bf16 default, fp8 = ½) — at 256K it flips fit (Qwen3.8-27B on
   5090: 35.0 → 26.6 GB).
 - Hosted $/M is input-loaded: `out + (in×(O+T) + in×(1−disc×(1−miss))×(C/2−O−T))/O` — per
