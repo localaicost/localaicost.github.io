@@ -89,8 +89,9 @@
     return n + (s[(v - 20) % 10] || s[v] || s[0]);
   }
 
-  // card: {vramGB, bandwidthGBs, tflops, tdpW, idleW, priceUSD, gpus?} — a node gives totals
-  // model:{totalParamsB, activeParamsB, bytesPerWeight, kvPerKGB, layers, kvHeads, kvScale?, maxContextK?}
+  // card: {vramGB, bandwidthGBs, tflops, tdpW, idleW, priceUSD, gpus?, unified?} — a node gives totals
+  // model:{totalParamsB, activeParamsB, bytesPerWeight, kvPerKGB, layers, kvHeads, kvScale?, maxContextK?,
+  //        hostRamGB?}
   // usage:{hoursPerDay, usdPerKwh, contextK, hostedUsdPerM, hostedInUsdPerM,
   //        hostedCacheDiscPct, cacheMissPct, outTokensPerTurn, toolTokensPerTurn}
   // tpsOverride: measured t/s; wins over the estimate
@@ -101,6 +102,10 @@
     var promptK = (model.maxContextK != null) ? Math.min(usage.contextK, model.maxContextK) : usage.contextK;
     var mem = fitGB(model.totalParamsB, model.bytesPerWeight, model.kvPerKGB, promptK, model.kvScale, card.gpus,
       model.kvHeads);
+    // tables offloaded to system RAM share the pool on unified memory
+    var hostGB = card.unified ? (model.hostRamGB || 0) : 0;
+    mem.weightsGB += hostGB;
+    mem.totalGB += hostGB;
     var fits = mem.totalGB <= card.vramGB;
     // concurrent sessions the VRAM holds (the overhead is engine-level per GPU, not per session)
     var sessions = fits && mem.kvGB > 0

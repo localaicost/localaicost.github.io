@@ -112,6 +112,12 @@ r = C.evaluate({ ...r5090, vramGB: 48, tflops: 60 }, m27, { ...usage, contextK: 
 assert.equal(r.verdict, 'TOO_SLOW');
 assert.ok(r.reasons[0].includes('under the 12M floor'), r.reasons[0]);
 assert.ok(r.reasons[1].includes('min warn'), r.reasons[1]);
+// offloaded tables count only on unified memory: 27B (16.2 + 2.1 KV@32K + 2 GB) + 10 GB host table on 25 GB
+const mHost = { ...m27, hostRamGB: 10 };
+assert.notEqual(C.evaluate({ ...r5090, vramGB: 25 }, mHost, { ...usage, contextK: 32 }).verdict, 'NO_FIT');
+r = C.evaluate({ ...r5090, vramGB: 25, unified: true }, mHost, { ...usage, contextK: 32 });
+assert.equal(r.verdict, 'NO_FIT');
+assert.ok(r.reasons[0].includes('weights 26.2'), r.reasons[0]);
 // just under the floor: 11.99M fresh tokens/week prints ~11.9M, never the 12M floor itself
 r = C.evaluate(r5090, m27, { ...usage, hoursPerDay: 4 * 11.99e6 / 24868061.14 });
 assert.ok(r.reasons[0].startsWith('Only ~11.9M'), r.reasons[0]);

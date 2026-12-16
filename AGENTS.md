@@ -112,5 +112,7 @@ Made on purpose — don't reverse them silently.
 - 82% + 40 µs is one pair for H200, B200 and B300 nodes: the TensorRT-LLM best case (fits the
   H200 70B and 405B TP8 benches), an optimistic bound like batched decode.
 - A measured t/s override on a node keeps the single-card ratio, anchored at the override.
+- Tables offloaded to system RAM (`hostRamGB`) stay out of fit on discrete cards and count in
+  fit and sessions fit on a `unified` card — there system RAM is the VRAM pool.
 - KV replication = gpus ÷ min(`kvHeads`, gpus), 1 on a single card (vLLM keeps max(1, heads ÷
   TP) KV heads per GPU); it multiplies KV per session in fit, sessions fit and decode KV reads.

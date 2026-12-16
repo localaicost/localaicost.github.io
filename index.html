@@ -210,7 +210,7 @@ function curModel() {
   const d = curPreset();
   return { totalParamsB:d.totalParamsB, activeParamsB:d.activeParamsB,
            bytesPerWeight:num('m_bpw'), kvPerKGB:d.kvPerKGB, layers:d.layers, kvHeads:d.kvHeads,
-           kvScale:parseFloat($('m_kvq').value), maxContextK:d.maxContextK }; }
+           kvScale:parseFloat($('m_kvq').value), maxContextK:d.maxContextK, hostRamGB:d.hostRamGB }; }
 function curUsage() { return { hoursPerDay:Math.min(Math.max(num('u_hours'), 0), 168) / 7, usdPerKwh:Math.max(num('u_kwh'), 0), contextK:num('u_ctx'),
   hostedInUsdPerM:Math.max(num('u_hosted_in'), 0), hostedCacheDiscPct:Math.min(Math.max(num('u_cache_disc'), 0), 100),
   cacheMissPct:Math.min(Math.max(num('u_cache_miss'), 0), 100), toolTokensPerTurn:Math.max(num('u_tool_turns'), 0),
@@ -282,7 +282,7 @@ document.addEventListener('input', e => {
 const pct = x => Math.round(x * 100) + '%';
 const TIER = { 3: 'new', 5: 'mid cycle', 8: 'old' };
 $('accuracy_body').innerHTML = `
-  <p><b>Formulas</b> — fit: weights + KV (working context, capped at the model's max supported context) × KV-cache precision (FP8 = ½ of bf16) + ${G.overheadGB} GB × GPUs vs VRAM ·
+  <p><b>Formulas</b> — fit: weights + KV (working context, capped at the model's max supported context) × KV-cache precision (FP8 = ½ of bf16) + ${G.overheadGB} GB × GPUs (+ tables offloaded to system RAM, on unified memory) vs VRAM ·
   KV replication on a node: GPUs ÷ min(KV heads, GPUs), × KV per session ·
   sessions fit: (VRAM − weights − overhead) ÷ KV per session, floor ·
   decode t/s (1 agent): bandwidth ÷ (active × bytes/weight) × ${G.decodeEffPct}% ·

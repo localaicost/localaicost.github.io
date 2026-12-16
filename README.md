@@ -21,7 +21,8 @@ Gates run in series; failing one sets the verdict (break-even and $/M are still 
 
 1. Fit —
    `total_params × bytes/weight + KV/1K × working context + 2 GB × GPUs ≤ VRAM`, i.e. VRAM
-   holds at least one session.
+   holds at least one session. On unified memory (`unified` card) the model's `hostRamGB`
+   tables count too.
 2. Usability — decode ≥ 30 t/s for one agent; first token (working context)
    ≤ 30 min prefill, warn above 5 min. Rationale: slow decode is un-interactive;
    nobody waits 30 min for an agent to start working.
@@ -142,5 +143,5 @@ Qwen4-35B-A3B, Qwen3.8-27B.
 - `kvHeads`: KV heads per layer (`num_key_value_heads`; MLA latent = 1); sets KV replication
   on a node.
 - MoE: `totalParamsB` = everything that must be VRAM-resident (all experts);
-  `activeParamsB` = routed per token. Tables deliberately offloaded to system RAM go in the
-  note, not in `totalParamsB`.
+  `activeParamsB` = routed per token. Tables deliberately offloaded to system RAM go in
+  `hostRamGB` (GB) and the note, not in `totalParamsB`.

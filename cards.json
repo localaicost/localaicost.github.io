@@ -36,6 +36,7 @@
     "id": "m5u",
     "name": "Mac Studio M5 Ultra 512 GB",
     "vramGB": 512,
+    "unified": true,
     "bandwidthGBs": 1200,
     "tflops": 72,
     "tdpW": 480,
