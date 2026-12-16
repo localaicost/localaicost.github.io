@@ -48,20 +48,21 @@
     "note": "Hybrid: 34/45 linear-attn + 11 sparse-attn layers → KV ≈ 50 KB/token (estimate). ~192 GB Q4 → 3×96 GB tier. Natively multimodal."
   },
   {
-    "id": "ds-v4-flash",
-    "name": "DeepSeek-V4-Flash-0731 284B/13B (1M ctx)",
-    "totalParamsB": 284,
-    "activeParamsB": 13,
-    "bytesPerWeight": 0.588,
-    "kvPerKGB": 0.02,
-    "layers": 43,
+    "id": "ds-v41-flash",
+    "name": "DeepSeek-V4.1-Flash-1214 566B/16B (1M ctx)",
+    "totalParamsB": 566,
+    "activeParamsB": 16,
+    "bytesPerWeight": 0.543,
+    "kvPerKGB": 0.0032,
+    "layers": 40,
     "kvHeads": 1,
     "contextK": 256,
     "maxContextK": 1000,
-    "hostedUsdPerM": 1.32,
-    "hostedInUsdPerM": 0.44,
-    "hostedCacheDiscPct": 97,
-    "note": "Native FP4+FP8; 0731 is a checkpoint tag. ~167 GB → 2×96 GB or 192 GB+ unified. Hybrid CSA/HCA attn: KV at 1M ≈ 20 GB (estimate). Hosted as deepseek-flash; peak rate (off-peak −50%) — worst case assumed."
+    "hostRamGB": 203,
+    "hostedUsdPerM": 1.2,
+    "hostedInUsdPerM": 0.3,
+    "hostedCacheDiscPct": 98,
+    "note": "Native FP4+FP8; 1214 is a checkpoint tag. Total includes vision and the 14 B built-in drafter. ~307 GB → HGX nodes. +197 B engram n-gram table (~203 GB at FP8) lives in system RAM — outside VRAM fit on discrete cards; on unified memory it shares the pool, so ~510 GB. KV: only 4 of 40 layers cache compressed latents (512 dim, 2:1 or 1:1) + indexer keys ≈ 3.2 KB/token; the rest hold a 128-token window. Hosted as deepseek-flash; peak rate (off-peak −50%) — worst case assumed."
   },
   {
     "id": "qwen38-flash",
